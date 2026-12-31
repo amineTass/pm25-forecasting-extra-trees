@@ -1,5 +1,6 @@
 """Consolidate the executed study and generate the required report and slides."""
 import json
+import hashlib
 import subprocess
 import matplotlib
 matplotlib.use('Agg')
@@ -76,8 +77,12 @@ def main():
 
     experiments=pd.read_csv(OUTPUT/'experiments.csv')
     commit=subprocess.run(['git','rev-parse','HEAD'],cwd=ROOT,capture_output=True,text=True)
-    if commit.returncode==0:
+    if commit.returncode==0 and ('git_commit' not in experiments or experiments.git_commit.isna().all()):
         experiments['git_commit']=commit.stdout.strip()
+    report_hash=hashlib.sha256()
+    for name in ['package_results.py','report.py','schemas.py']:
+        report_hash.update((ROOT/'src'/name).read_bytes())
+    experiments['report_source_hash']=report_hash.hexdigest()
     experiments.to_csv(OUTPUT/'experiments.csv',index=False)
     consolidated=ROOT/'results/consolidated';consolidated.mkdir(parents=True,exist_ok=True)
     for name,columns in SCHEMAS.items():

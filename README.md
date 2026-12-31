@@ -1,4 +1,4 @@
-﻿# PM2.5 forecasting — G6 Extra Trees
+# PM2.5 forecasting — G6 Extra Trees
 
 Master 1 Data Science · Data Analysis · Academic year 2026–2027.
 
@@ -29,7 +29,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m src.package_results
 ```
 
-On Linux/macOS replace the executable with `.venv/bin/python`, using `python3.12 -m venv .venv`. The launchers in `scripts/` execute the same full sequence and stop on failure. Training runtime varies by machine; the actual run duration, hardware, versions, seed and source hash are in `experiments.csv`.
+On Linux/macOS replace the executable with `.venv/bin/python`, using `python3.12 -m venv .venv`. The launchers in `scripts/` execute the same full sequence and stop on failure. Training runtime varies by machine; the actual run duration, hardware, versions, seed and training-source hash are in `experiments.csv`. Its `git_commit` identifies that training checkout; `report_source_hash` separately records the report-generation code so layout corrections do not imply a new model fit.
 
 For the notebook, install `notebooks/requirements-notebook.txt` into the same environment, launch JupyterLab and select that environment's kernel. Restart the kernel and run all cells after the command-line study has completed. Its preprocessing cells regenerate EDA and deterministic folds; its training-result cells read the completed study. Run `python -m src.package_results` afterward to refresh the consolidated copies and report. No manual result editing is required.
 

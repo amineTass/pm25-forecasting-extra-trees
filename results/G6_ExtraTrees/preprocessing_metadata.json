@@ -1,0 +1,16 @@
+{
+  "timestamp_utc": "2026-12-31T10:39:16.624573+00:00",
+  "stage": "Data exploration and preprocessing",
+  "model": "ExtraTreesRegressor",
+  "seed": 42,
+  "python": "3.12.15",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "logical_cpus": 20,
+  "configuration": "{\"dataset\": \"sarahameziane/air-quality-mediterranean-basin-20162026\", \"dataset_archive_sha256\": \"bd7a65c975cee1a833ff58a094b48a5a0806488b549ef0510210e8d694fa654b\", \"dataset_version\": 1, \"forecast_horizon_days\": 1, \"group\": \"G6_ExtraTrees\", \"model\": \"ExtraTreesRegressor\", \"model_group\": \"G6\", \"n_splits\": 5, \"seed\": 42, \"spatial_grouping\": \"station_id\", \"spatial_threshold_degrees\": 0.25, \"strict_contiguous_target_lags\": true, \"submission_group_code\": null, \"target_max_exclusive\": 500, \"target_min_exclusive\": 0, \"temporal_gap_days\": 1, \"test_start\": \"2025-01-01\"}",
+  "config_sha256": "d3b150a3e0bc8c4f6171ea582ec038a03f5c5002e8b34579b08b25297818a27d",
+  "code_sha256": "5827d066a134cc7b7dc6a2c199adf03b6ea2b1b7cecfc0bbcc53e8b4a3cd8252",
+  "archive_sha256": "bd7a65c975cee1a833ff58a094b48a5a0806488b549ef0510210e8d694fa654b",
+  "versions": "{\"numpy\": \"2.3.5\", \"pandas\": \"2.2.3\", \"scipy\": \"1.17.0\", \"scikit-learn\": \"1.8.0\", \"matplotlib\": \"3.10.8\", \"seaborn\": \"0.13.2\", \"statsmodels\": \"0.14.6\", \"reportlab\": \"4.4.9\", \"Pillow\": \"13.0.0\"}",
+  "runtime_seconds": 16.729282300002524
+}
