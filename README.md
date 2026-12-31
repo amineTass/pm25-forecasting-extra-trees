@@ -53,10 +53,12 @@ The original project had already evaluated the future period. This rerun avoids 
 
 ## Git reproduction
 
-A local Git repository is included. To give another group a clean source checkout:
+The ready-to-send ZIP includes the source dataset and a portable Git repository in `scripts/repository.bundle`. Extract the whole ZIP before opening files. The report, slides and executed notebook can be viewed immediately; rerunning the code requires Python 3.12 and the listed dependencies.
+
+For a separate Git checkout with full version history:
 
 ```bash
-git clone /absolute/path/to/PM25_Submission pm25-reproduction
+git clone scripts/repository.bundle pm25-reproduction
 cd pm25-reproduction
 ```
 
