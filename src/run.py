@@ -102,6 +102,8 @@ def run():
     print('5/6 Complete standardized EDA tables',flush=True)
     from .complete_eda import complete
     complete(data, output, config)
+    from .submission import publish_template
+    publish_template('eda')
     print(f'6/6 Preprocessing complete. See results/{group}/; next run src.train and src.package_results.', flush=True)
     print(json.dumps(data['summary'],indent=2))
 

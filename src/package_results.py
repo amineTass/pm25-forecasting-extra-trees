@@ -1,7 +1,6 @@
 """Consolidate the executed study and generate the required report and slides."""
 import json
 import hashlib
-import subprocess
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -76,9 +75,6 @@ def main():
     plt.figure(figsize=(7,3.6));points=plt.scatter(sites.longitude,sites.latitude,c=sites.rmse,s=25,cmap='viridis');plt.colorbar(points,label='Future RMSE (µg/m³)');plt.xlabel('Longitude (degrees)');plt.ylabel('Latitude (degrees)');plt.title('Station-level errors; no geographic basemap');plt.tight_layout();plt.savefig(FIGURES/'14_station_errors.png');plt.close()
 
     experiments=pd.read_csv(OUTPUT/'experiments.csv')
-    commit=subprocess.run(['git','rev-parse','HEAD'],cwd=ROOT,capture_output=True,text=True)
-    if commit.returncode==0 and ('git_commit' not in experiments or experiments.git_commit.isna().all()):
-        experiments['git_commit']=commit.stdout.strip()
     report_hash=hashlib.sha256()
     for name in ['package_results.py','report.py','schemas.py']:
         report_hash.update((ROOT/'src'/name).read_bytes())
@@ -95,6 +91,8 @@ def main():
     make_report(dict(result=result,hp=hp,importance=importance,comparisons=comparisons,stability=stability,future=future,
         audit=audit,findings=findings,reference=reference,aggregate=aggregate,summary=summary,future_scores=future_scores,
         monthly=monthly,errors=errors,curve=curve,plateau=plateau,robustness=robustness,outlier=outlier,local=local))
+    from .submission import publish_template
+    publish_template()
 
 
 if __name__=='__main__':main()

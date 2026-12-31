@@ -4,6 +4,7 @@ import importlib.metadata
 import json
 import os
 import platform
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +14,19 @@ OUTPUT = ROOT / 'results' / GROUP
 FIGURES = ROOT / 'figures' / GROUP
 FOLDS = ROOT / 'folds' / GROUP
 SEED = CONFIG['seed']
+
+
+def git_revision():
+    """Capture the training checkout at fit time, including uncommitted changes."""
+    try:
+        commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
+                                capture_output=True, text=True)
+        status = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=normal'],
+                                cwd=ROOT, capture_output=True, text=True)
+    except FileNotFoundError:
+        return dict(git_commit=None, git_dirty=None)
+    return dict(git_commit=commit.stdout.strip() if commit.returncode == 0 else None,
+                git_dirty=bool(status.stdout.strip()) if status.returncode == 0 else None)
 
 
 def code_hash():

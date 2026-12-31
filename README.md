@@ -1,72 +1,122 @@
-# PM2.5 forecasting — G6 Extra Trees
+# PM2.5 Forecasting · G6 Extra Trees
 
-Master 1 Data Science · Data Analysis · Academic year 2026–2027.
+**Master 1 Data Science · Data Analysis · Academic year 2026–2027**
 
-**Students:** Amrane Mohamed; Bensaidane Nazim Adem; Tassadit Mohamed Amine; Benabdi Adem.
+Daily PM2.5 forecasting one day ahead with **ExtraTreesRegressor**. Our work includes source auditing, statistical and temporal exploration, causal preprocessing, completed training/evaluation, statistical testing, robustness, error analysis and explanation stability.
 
-The assigned method is ExtraTreesRegressor (G6). This project forecasts daily PM2.5 one day ahead using past ground observations, preceding-day atmospheric features and calendar information. It includes development EDA, five-fold temporal/spatial/diagnostic random evaluation, inner hyperparameter search, robustness, statistical baseline comparisons and permutation-importance stability.
+## Team members
 
-## Deliverables
+| Student | Assigned project |
+|---|---|
+| **Amrane Mohamed** | G6 · Extra Trees |
+| **Bensaidane Nazim Adem** | G6 · Extra Trees |
+| **Tassadit Mohamed Amine** | G6 · Extra Trees |
+| **Benabdi Adem** | G6 · Extra Trees |
 
-- `reports/PM25_Report.pdf`: 14-page English technical report.
-- `presentation/PM25_Presentation.pptx`: 12 slides for a 15-minute presentation plus questions.
-- `notebooks/01_EDA_and_Preprocessing.ipynb`: executed exploration, preprocessing and result inspection.
-- `results/G6_ExtraTrees/`: standardized CSVs and supporting numerical outputs.
-- `results/consolidated/`: identical standardized CSVs with an explicit group column.
-- `folds/G6_ExtraTrees/`: frozen row IDs, overview and data/fold checksums.
-- `figures/G6_ExtraTrees/`: script-generated figures.
+The team requested retaining `G6_ExtraTrees`. G6 is the method code; a separate professor-assigned `BXX-YY` code has not been supplied. Individual task ownership is not inferred.
+
+## Where to find our work
+
+| Work | Deliverable |
+|---|---|
+| Final English technical report | [technical_report.pdf](reports/technical_report.pdf) · 14 pages |
+| Oral presentation | [slides.pptx](presentation/slides.pptx) · 12 slides |
+| Statistical EDA and preprocessing | [01_eda.ipynb](notebooks/01_eda.ipynb) · executed |
+| Temporal exploration and folds | [02_timeseries.ipynb](notebooks/02_timeseries.ipynb) · executed |
+| Model evaluation and interpretation | [03_test_models.ipynb](notebooks/03_test_models.ipynb) · executed |
+| Nine standardized CSV tables | [Result index](results/README.md) |
+| Complete G6 numerical evidence | [results/G6_ExtraTrees](results/G6_ExtraTrees/) |
+| Consolidation tables | [results/consolidated](results/consolidated/) · explicit group column |
+| Frozen development partitions | [Fold index](folds/README.md) · JSON row IDs and checksums |
+| Generated plots | [Figure index](figures/README.md) |
+| Requirement-by-requirement evidence | [Assignment alignment](docs/ASSIGNMENT_ALIGNMENT.md) |
+| Completion and external dependencies | [Submission status](SUBMISSION_STATUS.md) |
+
+The layout follows the [provided repository](https://github.com/belattarkhadidja/PM2.5-forecasting-master1-da) and its `data/Template_Github.pdf`. All scores and deliverables here come from our G6 work. The [reproduction guide](docs/REPRODUCIBILITY.md) maps template filenames to the implementation.
+
+## Main results
+
+RMSE is the primary metric, in µg/m³. CV entries are unweighted means across five folds; future evaluation is pooled. Standard deviations and bootstrap intervals are in [results.csv](results/results.csv).
+
+| Evaluation | Extra Trees | Persistence | Training mean |
+|---|---:|---:|---:|
+| Temporal CV | 7.222 | 8.323 | 8.821 |
+| Spatial CV | 7.646 | 9.033 | 9.091 |
+| Random CV · diagnostic | 7.780 | 9.580 | 9.172 |
+| Future period · 12,101 rows | **5.252** | 5.873 | 7.421 |
+
+Future MAE is **3.216 µg/m³**, R² is **0.494**, and RMSE is **10.6% lower than persistence**. These are observed differences. Five dependent folds and multiple-testing correction limit statistical conclusions; see [comparisons.csv](results/comparisons.csv).
+
+![Model comparison across validation schemes](figures/model_comparison.png)
+
+## Experimental protocol
+
+- **Data:** Kaggle *Air Quality – Mediterranean Basin (2016–2026)*, version 1. Audit ground/GEE/combined tables, validate alignment, remove missing/invalid targets and map physical stations to fixed nearest GEE locations within 0.25 angular degrees.
+- **Forecast:** target on day t, atmospheric inputs at t−1, past PM2.5 history and calendar features. Histories never mix stations or cross missing calendar days. Product availability at issue time remains an assumption.
+- **Preprocessing:** training-fold medians, three explicit NO2/CO/O3 indicators, no scaler. There are 19 input features and 22 transformed columns. IDs and coordinates are excluded.
+- **Evaluation:** 33,282 development rows before 2025; five temporal folds with a one-day calendar gap, five station-spatial folds and five diagnostic shuffled folds. Future rows never enter development folds.
+- **Tuning:** seed 42, 12 predefined random-search trials per outer fold, chronological inner holdout, top-three distinct configurations and own-reference leaf perturbations. Final settings come from the last temporal outer-training inner search.
+- **Analysis:** 10/25/50/75/100% training-calendar curves, training-only IQR sensitivity, monthly/station/season/concentration errors, paired Wilcoxon with Holm correction, 2,000 bootstrap draws, exact 32 sign assignments, validation permutation importance and Spearman/Jaccard stability.
 
 ## Reproduce
 
-Use Python **3.12**. No GPU is needed. From the project root:
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s scripts/tests -v
-.\.venv\Scripts\python.exe -m src.run
-.\.venv\Scripts\python.exe -m src.train
-.\.venv\Scripts\python.exe -m src.package_results
-```
-
-On Linux/macOS replace the executable with `.venv/bin/python`, using `python3.12 -m venv .venv`. The launchers in `scripts/` execute the same full sequence and stop on failure. Training runtime varies by machine; the actual run duration, hardware, versions, seed and training-source hash are in `experiments.csv`. Its `git_commit` identifies that training checkout; `report_source_hash` separately records the report-generation code so layout corrections do not imply a new model fit.
-
-For the notebook, install `notebooks/requirements-notebook.txt` into the same environment, launch JupyterLab and select that environment's kernel. Restart the kernel and run all cells after the command-line study has completed. Its preprocessing cells regenerate EDA and deterministic folds; its training-result cells read the completed study. Run `python -m src.package_results` afterward to refresh the consolidated copies and report. No manual result editing is required.
-
-The source is Kaggle dataset **version 1**, archived in `data/raw/dataset.zip`; if absent, preprocessing downloads and verifies it. The audited SHA-256 is `bd7a65c975cee1a833ff58a094b48a5a0806488b549ef0510210e8d694fa654b`. Source metadata and attribution are in `data/raw/dataset_metadata.json`. Processed data and the fitted model are recreated by the commands above.
-
-## Experimental choices
-
-Seed 42 controls models, candidate sampling, random folds, bootstrap and permutations. The 12-trial random search draws distinct configurations from all five instructor-defined G6 parameter ranges; it is not exhaustive. Tuning uses only an inner chronological holdout within each outer training set. Three distinct top configurations are retained; leaf-size perturbations use each rank's own unperturbed reference. The final settings come from the last temporal outer-training inner search and are fitted on all development rows. Future labels are opened only after development evaluation.
-
-A site is sensor label plus coordinates. Each site maps to a fixed nearest GEE location within 0.25 angular degrees. Forecast rows at t use atmospheric data from t−1. Ground lags and rolling statistics require complete intervening calendar histories. Training-only medians and explicit NO2/CO/O3 missingness indicators prevent imputation leakage; Extra Trees needs no scaler. Entirely absent training columns retain a zero fallback. IDs and coordinates are excluded from model inputs.
-
-The primary model preserves valid extremes. A training-only IQR sensitivity fit evaluates the required outlier-treatment comparison on the same unfiltered temporal validation rows. Learning curves use the earliest fractions of each training calendar; row counts are recorded separately. Permutation importance uses three validation repeats. Statistical comparisons pair the same folds within a scheme, with Holm correction over the six baseline comparisons. Exact sign-permutation tests enumerate all 32 assignments for five pairs.
-
-## Scope and unresolved shared requirements
-
-G6_ExtraTrees is retained at the team's request; G6 is a method code, and the professor's separate BXX-YY code was not supplied. If provided later, set `submission_group_code` in `src/config/project.json` before rerunning the full sequence.
-
-Extra Trees is not among the seven Section 8 ablation reference models. `ablation.csv` contains the required header and no invented scores. Other groups' fold results, reference ablations, cross-model rankings and an independent peer rerun are unavailable. Baseline comparisons and the three Extra Trees configurations do not replace cross-group evidence. GitHub publication and the professor's Google Sheet entry remain pending.
-
-The original project had already evaluated the future period. This rerun avoids new future-driven tuning but cannot make that period historically untouched. Spatial validation assumes that past target observations at a held-out station are available; it does not demonstrate transfer to an unmonitored location. Atmospheric publication latency and sensor calibration are unverified. Optional CSV diagnostics left empty are identified in their notes; blank values are not zero results.
-
-## Git reproduction
-
-The ready-to-send ZIP includes the source dataset and a portable Git repository in `scripts/repository.bundle`. Extract the whole ZIP before opening files. The report, slides and executed notebook can be viewed immediately; rerunning the code requires Python 3.12 and the listed dependencies.
-
-For a separate Git checkout with full version history:
+Use **Python 3.12**. CPU execution is supported; no GPU is needed.
 
 ```bash
-git clone scripts/repository.bundle pm25-reproduction
-cd pm25-reproduction
+git clone https://github.com/amineTass/pm25-forecasting-extra-trees.git
+cd pm25-forecasting-extra-trees
+python -m venv .venv
 ```
 
-Then run the reproduction sequence. Virtual environments and processed caches are excluded from Git. To submit online, push this repository to your individual GitHub repository and enter its URL in the professor's sheet, following the original supplementary instructions.
+Activate with `.venv\Scripts\activate` on Windows or `source .venv/bin/activate` on Linux/macOS, then run:
+
+```bash
+python -m pip install -r requirements.txt
+python -m unittest discover -s scripts/tests -v
+python -m scripts.run_final
+```
+
+Or run individual stages in order:
+
+```bash
+python -m scripts.run_eda
+python -m scripts.run_training
+python -m scripts.run_evaluation
+python -m scripts.check_submission
+```
+
+`scripts/run_windows.cmd` and `scripts/run.sh` run the same full workflow and stop on failure. Existing `python -m src.run`, `python -m src.train` and `python -m src.package_results` remain supported. Actual runtime/hardware are in [experiments.csv](results/experiments.csv).
+
+Raw data, processed caches and fitted models are excluded from Git. Preprocessing downloads Kaggle v1 if `data/raw/dataset.zip` is absent and verifies SHA-256 `bd7a65c975cee1a833ff58a094b48a5a0806488b549ef0510210e8d694fa654b`. For offline execution, place that archive at the same path. Attribution is in [dataset_metadata.json](data/raw/dataset_metadata.json).
+
+For notebooks, install `python -m pip install -r notebooks/requirements-notebook.txt`, launch JupyterLab and select this environment's kernel. Complete command-line training first, then restart and run each notebook top to bottom. Notebook 01 can regenerate deterministic preprocessing; notebook 03 inspects the completed full study. Run `python -m scripts.run_evaluation` afterward to refresh final copies.
+
+## Repository structure
+
+```text
+data/           local raw/processed data; tracked attribution and placeholders
+notebooks/      01_eda, 02_timeseries, 03_test_models and original notebook
+src/            preprocessing, features, splits, models, evaluation, explainability
+scripts/        stage launchers, full workflow, submission checks and tests
+folds/          template filenames and canonical G6_ExtraTrees partitions
+results/        template CSVs, complete G6 evidence and consolidated tables
+figures/        template figure names and all G6 generated plots
+reports/        technical_report.pdf and original PM25_Report.pdf
+presentation/   slides.pptx and original PM25_Presentation.pptx
+docs/           assignment alignment and reproduction guide
+```
+
+Template outputs are generated copies of canonical grouped files, checked for equality. Change source and regenerate instead of editing CSVs manually.
+
+## Scope and limitations
+
+The future period was evaluated in an earlier project version. This run prevents new future-driven tuning but cannot make it historically untouched. Evaluation is rolling daily one-step forecasting: earlier observed test days can supply later history. Spatial CV holds sites out of model fitting but assumes past observations there; it does not establish transfer to unmonitored locations. Some sites share atmospheric grids. Operational latency and calibration remain unverified.
+
+Section 8 assigns reference ablations to seven methods excluding Extra Trees. Our [ablation.csv](results/ablation.csv) has the required header and no invented reference scores; G6 sensitivity is measured separately. Other groups' aligned results, cross-model explanation rankings and independent peer rerunning remain unavailable. The professor's Google Sheet entry is unverified. See [submission status](SUBMISSION_STATUS.md).
 
 ## Sources
 
-- Sarah Ameziane, [Air Quality – Mediterranean Basin (2016–2026), v1](https://www.kaggle.com/datasets/sarahameziane/air-quality-mediterranean-basin-20162026). Metadata attributes OpenAQ, Copernicus and NASA and labels the license “Other (specified in description)”; preserve the source attribution and consult the original terms.
+- Sarah Ameziane, [Air Quality – Mediterranean Basin (2016–2026), v1](https://www.kaggle.com/datasets/sarahameziane/air-quality-mediterranean-basin-20162026). Metadata attributes OpenAQ, Copernicus and NASA; license is “Other (specified in description)”. Preserve attribution and consult original terms.
 - Geurts, Ernst and Wehenkel (2006), [Extremely randomized trees](https://doi.org/10.1007/s10994-006-6226-1), Machine Learning 63, 3–42.
 - [Scikit-learn 1.8 ExtraTreesRegressor](https://scikit-learn.org/1.8/modules/generated/sklearn.ensemble.ExtraTreesRegressor.html).
 - Hyndman and Athanasopoulos, [Forecasting: Principles and Practice, chapter 5](https://otexts.com/fpp3/toolbox.html).

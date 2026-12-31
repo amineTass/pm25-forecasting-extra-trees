@@ -7,3 +7,5 @@ python3.12 -m venv .venv
 .venv/bin/python -m src.run
 .venv/bin/python -m src.train
 .venv/bin/python -m src.package_results
+
+.venv/bin/python -m scripts.check_submission

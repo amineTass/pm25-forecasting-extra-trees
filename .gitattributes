@@ -1,0 +1,14 @@
+# Keep generated documents binary; ReportLab PDFs can otherwise look like text.
+*.pdf binary
+*.pptx binary
+*.png binary
+*.zip binary
+*.joblib binary
+
+# Preserve the exact bytes used by recorded source/fold hashes and template copies.
+src/** -text
+folds/** -text
+*.csv -text
+
+*.cmd text eol=crlf
+*.sh text eol=lf

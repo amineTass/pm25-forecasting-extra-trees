@@ -1,5 +1,7 @@
 """Regression tests for leakage, calendar gaps and the assigned model factory."""
 import tempfile
+import hashlib
+import json
 import unittest
 from pathlib import Path
 import numpy as np
@@ -7,10 +9,30 @@ import pandas as pd
 from src.data import target_history
 from src.preprocessing import FEATURES,GASES,make_preprocessor
 from src.model import make_model
-from src.splits import save_folds
+from src.splits import save_folds, verify_frozen_inputs
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_frozen_manifest_rejects_fold_and_data_edits(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            data = root / 'development.csv'
+            data.write_text('row_id,pm25\n1,2\n')
+            names = ['folds_temporal.json', 'folds_spatial.json', 'folds_standard.json']
+            for name in names:
+                (root / name).write_text('[]')
+            manifest = dict(development_csv_sha256=hashlib.sha256(data.read_bytes()).hexdigest(),
+                folds={name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in names})
+            (root / 'fold_manifest.json').write_text(json.dumps(manifest))
+            verify_frozen_inputs(data, root)
+            (root / names[0]).write_text('[{}]')
+            with self.assertRaisesRegex(ValueError, 'Frozen fold changed'):
+                verify_frozen_inputs(data, root)
+            (root / names[0]).write_text('[]')
+            data.write_text('row_id,pm25\n1,999\n')
+            with self.assertRaisesRegex(ValueError, 'Development data changed'):
+                verify_frozen_inputs(data, root)
+
     def ground(self):
         return pd.DataFrame({'station_id':['A']*4+['B']*4,'date':pd.to_datetime(['2024-01-01','2024-01-02','2024-01-04','2024-01-05']*2),'pm25':[1.,2.,4.,5.,101.,102.,104.,105.]})
 

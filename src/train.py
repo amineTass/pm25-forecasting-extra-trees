@@ -1,6 +1,4 @@
 """Nested training, robustness, paired tests and held-out evaluation for G6."""
-import hashlib
-import itertools
 import json
 import platform
 import time
@@ -9,15 +7,17 @@ from datetime import datetime, timezone
 import joblib
 import numpy as np
 import pandas as pd
-from scipy.stats import rankdata, spearmanr
+from scipy.stats import rankdata
 from sklearn.inspection import permutation_importance
 from sklearn.model_selection import ParameterSampler
 from statsmodels.stats.multitest import multipletests
 
 from .evaluation import bootstrap_ci, metrics, paired_comparison, rmse
 from .model import SEARCH_SPACE, make_model
+from .explainability import ranking_stability
 from .preprocessing import FEATURES
-from .settings import CONFIG, FOLDS, OUTPUT, ROOT, SEED, code_hash, hardware, versions
+from .settings import CONFIG, FOLDS, OUTPUT, ROOT, SEED, code_hash, git_revision, hardware, versions
+from .splits import verify_frozen_inputs
 
 N_TRIALS = 12
 
@@ -47,13 +47,13 @@ def fit_predict(train, valid, parameters):
 def main():
     started = time.perf_counter()
     started_utc = datetime.now(timezone.utc).isoformat()
+    revision = git_revision()
+    training_hash = code_hash()
+    verify_frozen_inputs(ROOT/'data/processed/development_forecast.csv', FOLDS)
     dev = pd.read_csv(ROOT/'data/processed/development_forecast.csv', parse_dates=['date']).set_index('row_id', drop=False)
-    manifest = json.loads((FOLDS/'fold_manifest.json').read_text())
-    if hashlib.sha256((ROOT/'data/processed/development_forecast.csv').read_bytes()).hexdigest() != manifest['development_csv_sha256']:
-        raise ValueError('Development data changed: regenerate frozen folds.')
     candidates = list(ParameterSampler(SEARCH_SPACE, n_iter=N_TRIALS, random_state=SEED))
     (OUTPUT/'search_candidates.json').write_text(json.dumps(candidates, indent=2), encoding='utf-8')
-    rows, hyperparameters, importance, predictions, stability = [], [], [], [], []
+    rows, hyperparameters, importance, predictions = [], [], [], []
     resource = hardware()
 
     def record(name, scheme, fold, train, valid, prediction, **extra):
@@ -211,28 +211,9 @@ def main():
     comparisons['notes'] = 'Six baseline comparisons form one Holm family; exact 32 sign permutations; five dependent folds.'
     comparisons.to_csv(OUTPUT/'comparisons.csv',index=False)
 
-    def compare(a,b,axis,label):
-        a = a.set_index('feature')['rank']
-        b = b.set_index('feature')['rank'].reindex(a.index)
-        rho = spearmanr(a,b).statistic
-        first,second = set(a.nsmallest(5).index),set(b.nsmallest(5).index)
-        overlap = len(first&second)/len(first|second)
-        first3,second3 = set(a.nsmallest(3).index),set(b.nsmallest(3).index)
-        stability.append(dict(model_group='G6',model_a='extra_trees',model_b='extra_trees',comparison_axis=axis,
-            spearman_rho=rho,jaccard_top5=overlap,jaccard_top3=len(first3&second3)/len(first3|second3),
-            rho_threshold_met=rho>.8,jaccard_threshold_met=overlap>.6,notes=label))
-    for scheme, part in importance.groupby('cv_scheme'):
-        for a,b in itertools.combinations(range(5),2):
-            compare(part[part.cv_fold.eq(a)],part[part.cv_fold.eq(b)],'across_folds',f'{scheme}: folds {a} vs {b}')
-    def average(scheme):
-        part = importance[importance.cv_scheme.eq(scheme)].groupby('feature').importance.mean().reset_index()
-        part['rank'] = part.importance.rank(ascending=False)
-        return part
-    for a,b in itertools.combinations(importance.cv_scheme.unique(),2):
-        compare(average(a),average(b),'across_schemes',f'{a} vs {b}')
-    pd.DataFrame(stability).to_csv(OUTPUT/'ranking_stability.csv',index=False)
+    ranking_stability(importance).to_csv(OUTPUT/'ranking_stability.csv',index=False)
     pd.DataFrame([dict(model_id='extra_trees',model_group='G6',description='12-trial nested random search; three top configurations and own-reference perturbations',
-        pipeline_hash=code_hash(),library_versions=json.dumps(versions()),python_version=platform.python_version(),hardware=resource,
+        pipeline_hash=training_hash, **revision,library_versions=json.dumps(versions()),python_version=platform.python_version(),hardware=resource,
         search_strategy='random',n_trials=N_TRIALS,search_space_id='G6_instructor_ranges_v1',
         fold_file='folds_temporal.json;folds_spatial.json;folds_standard.json',start_time=started_utc,
         end_time=datetime.now(timezone.utc).isoformat(),random_state=SEED,

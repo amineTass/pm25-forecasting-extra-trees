@@ -1,8 +1,22 @@
 """Freeze positional folds, with row IDs as the durable file interface."""
+import hashlib
 import json
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import TimeSeriesSplit, GroupKFold, KFold
+
+
+def verify_frozen_inputs(development_csv, fold_dir):
+    """Reject edited data or fold definitions before any model is fitted."""
+    manifest = json.loads((fold_dir / 'fold_manifest.json').read_text())
+    if hashlib.sha256(development_csv.read_bytes()).hexdigest() != manifest['development_csv_sha256']:
+        raise ValueError('Development data changed: regenerate frozen folds.')
+    required = {'folds_temporal.json', 'folds_spatial.json', 'folds_standard.json'}
+    if not required.issubset(manifest['folds']):
+        raise ValueError('Fold manifest is missing required definitions.')
+    for name, expected in manifest['folds'].items():
+        if hashlib.sha256((fold_dir / name).read_bytes()).hexdigest() != expected:
+            raise ValueError(f'Frozen fold changed: {name}; regenerate and review the folds.')
 
 
 def save_folds(frame, output, config):
