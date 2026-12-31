@@ -1,5 +1,6 @@
 """Consolidate the executed study and generate the required report and slides."""
 import json
+import subprocess
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -73,6 +74,11 @@ def main():
     sites=future.groupby('station_id').agg(latitude=('latitude','first'),longitude=('longitude','first'),rmse=('error',lambda s:np.sqrt(np.mean(s*s))))
     plt.figure(figsize=(7,3.6));points=plt.scatter(sites.longitude,sites.latitude,c=sites.rmse,s=25,cmap='viridis');plt.colorbar(points,label='Future RMSE (µg/m³)');plt.xlabel('Longitude (degrees)');plt.ylabel('Latitude (degrees)');plt.title('Station-level errors; no geographic basemap');plt.tight_layout();plt.savefig(FIGURES/'14_station_errors.png');plt.close()
 
+    experiments=pd.read_csv(OUTPUT/'experiments.csv')
+    commit=subprocess.run(['git','rev-parse','HEAD'],cwd=ROOT,capture_output=True,text=True)
+    if commit.returncode==0:
+        experiments['git_commit']=commit.stdout.strip()
+    experiments.to_csv(OUTPUT/'experiments.csv',index=False)
     consolidated=ROOT/'results/consolidated';consolidated.mkdir(parents=True,exist_ok=True)
     for name,columns in SCHEMAS.items():
         path=OUTPUT/f'{name}.csv';table=pd.read_csv(path)
